@@ -1,0 +1,131 @@
+
+<style>
+  h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  #quiz{max-width:640px;margin:0 auto;padding:1.5rem 0}
+  #progress-bar-bg{height:4px;background:var(--color-border-tertiary);border-radius:2px;margin-bottom:1.5rem}
+  #progress-bar{height:4px;background:#7F77DD;border-radius:2px;transition:width 0.4s}
+  #progress-text{font-size:13px;color:var(--color-text-secondary);margin-bottom:0.5rem}
+  #topic-tag{display:inline-block;font-size:12px;padding:3px 10px;border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-secondary);border:0.5px solid var(--color-border-tertiary);margin-bottom:1rem}
+  #question-text{font-size:17px;font-weight:500;color:var(--color-text-primary);line-height:1.5;margin-bottom:1.25rem}
+  .opt{display:block;width:100%;text-align:left;padding:12px 16px;margin-bottom:8px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);cursor:pointer;font-size:15px;color:var(--color-text-primary);transition:background 0.15s,border 0.15s}
+  .opt:hover{background:var(--color-background-secondary)}
+  .opt.correct{background:#EAF3DE;border-color:#639922;color:#27500A}
+  .opt.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+  .opt.reveal{background:#E6F1FB;border-color:#185FA5;color:#042C53}
+  .opt:disabled{cursor:default}
+  #explanation{font-size:14px;color:var(--color-text-secondary);background:var(--color-background-secondary);border-left:3px solid #7F77DD;padding:12px 14px;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;margin-top:12px;line-height:1.6}
+  #next-btn{margin-top:1.25rem;padding:10px 28px;font-size:15px;border-radius:var(--border-radius-lg);cursor:pointer;display:none}
+  #score-card{text-align:center;padding:2rem 0}
+  #score-circle{width:110px;height:110px;border-radius:50%;border:4px solid #7F77DD;display:flex;align-items:center;justify-content:center;margin:0 auto 1.25rem;flex-direction:column}
+  #score-num{font-size:28px;font-weight:500;color:#534AB7}
+  #score-label{font-size:12px;color:var(--color-text-secondary)}
+  #score-msg{font-size:17px;font-weight:500;margin-bottom:0.5rem}
+  #score-sub{font-size:14px;color:var(--color-text-secondary);margin-bottom:1.5rem}
+  .topic-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--color-border-tertiary);font-size:14px}
+  .topic-row:last-child{border-bottom:none}
+  .t-score{font-weight:500;color:var(--color-text-primary)}
+  #retry-btn{margin-top:1.5rem;padding:10px 28px;font-size:15px;border-radius:var(--border-radius-lg);cursor:pointer}
+</style>
+
+<h2 class="sr-only">DBMS educational multiple choice quiz covering ER modeling, SQL, normalization, transactions, and more.</h2>
+<div id="quiz">
+  <div id="quiz-main">
+    <div id="progress-text"></div>
+    <div id="progress-bar-bg"><div id="progress-bar" style="width:0%"></div></div>
+    <div id="topic-tag"></div>
+    <div id="question-text"></div>
+    <div id="options"></div>
+    <div id="explanation" style="display:none"></div>
+    <button id="next-btn">Next question →</button>
+  </div>
+  <div id="score-card" style="display:none"></div>
+</div>
+
+<script>
+const questions=[
+  {topic:"ER Modeling",q:"Which of the following best describes a 'weak entity' in an ER diagram?",opts:["An entity with no attributes","An entity that cannot be uniquely identified without a related strong entity","An entity with only one attribute","An entity that has no relationships"],ans:1,exp:"A weak entity depends on a strong (owner) entity for its identity. It uses a partial key combined with the owner entity's key to form a unique identifier."},
+  {topic:"Relational Model",q:"Which normal form eliminates partial dependencies on a composite primary key?",opts:["1NF","2NF","3NF","BCNF"],ans:1,exp:"Second Normal Form (2NF) requires that every non-key attribute be fully functionally dependent on the entire primary key, eliminating partial dependencies."},
+  {topic:"SQL",q:"What does the SQL keyword DISTINCT do in a SELECT statement?",opts:["Sorts the result set in ascending order","Removes duplicate rows from the result set","Filters rows using a condition","Joins two tables together"],ans:1,exp:"DISTINCT eliminates duplicate rows from the query result, ensuring each row in the output is unique based on the selected columns."},
+  {topic:"Normalization",q:"A relation is in BCNF if for every functional dependency X → Y, X is a:",opts:["Primary key","Super key","Foreign key","Candidate key only"],ans:1,exp:"BCNF (Boyce-Codd Normal Form) requires that for every non-trivial functional dependency X → Y, X must be a super key of the relation."},
+  {topic:"SQL",q:"Which SQL clause is used to filter groups after a GROUP BY?",opts:["WHERE","FILTER","HAVING","AND"],ans:2,exp:"HAVING is applied after GROUP BY to filter groups based on aggregate conditions, whereas WHERE filters individual rows before grouping."},
+  {topic:"Transactions",q:"Which ACID property ensures that a transaction is either fully completed or fully rolled back?",opts:["Consistency","Isolation","Durability","Atomicity"],ans:3,exp:"Atomicity guarantees that all operations within a transaction are treated as a single unit — either all succeed or all are rolled back."},
+  {topic:"Transactions",q:"A schedule is conflict serializable if its precedence graph (conflict graph) is:",opts:["Connected","Acyclic (has no cycles)","Fully connected","Contains exactly one cycle"],ans:1,exp:"Conflict serializability is determined by constructing a precedence graph. If the graph has no cycles, the schedule is conflict serializable."},
+  {topic:"Indexing",q:"Which index structure is most efficient for range queries (e.g., WHERE age BETWEEN 20 AND 30)?",opts:["Hash index","Bitmap index","B+ tree index","Inverted index"],ans:2,exp:"B+ tree indexes store data in sorted order, making them ideal for range queries. Hash indexes only support equality lookups efficiently."},
+  {topic:"Query Processing",q:"What is the purpose of query optimization in a DBMS?",opts:["To enforce security constraints","To generate the most efficient execution plan for a query","To normalize the database schema","To back up the database periodically"],ans:1,exp:"The query optimizer evaluates multiple execution strategies and selects the one with the lowest estimated cost (I/O, CPU, memory) to execute the query efficiently."},
+  {topic:"Concurrency Control",q:"In the two-phase locking (2PL) protocol, a transaction cannot acquire new locks after:",opts:["It reads its first data item","It releases its first lock","It writes its first data item","It starts its commit phase"],ans:1,exp:"In 2PL, the growing phase allows acquiring locks and the shrinking phase allows releasing them. Once a transaction releases any lock, it enters the shrinking phase and cannot acquire new locks."}
+];
+
+let cur=0, score=0, topicScores={};
+questions.forEach(q=>{if(!topicScores[q.topic])topicScores[q.topic]={c:0,t:0};topicScores[q.topic].t++});
+
+function render(){
+  const q=questions[cur];
+  document.getElementById('progress-text').textContent=`Question ${cur+1} of ${questions.length}`;
+  document.getElementById('progress-bar').style.width=`${(cur/questions.length)*100}%`;
+  document.getElementById('topic-tag').textContent=q.topic;
+  document.getElementById('question-text').textContent=q.q;
+  const op=document.getElementById('options');
+  op.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=o;
+    b.onclick=()=>answer(i);
+    op.appendChild(b);
+  });
+  document.getElementById('explanation').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+}
+
+function answer(i){
+  const q=questions[cur];
+  const btns=document.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[q.ans].classList.add('correct');
+  if(i===q.ans){score++;topicScores[q.topic].c++;}
+  else{btns[i].classList.add('wrong');btns[q.ans].classList.add('reveal');}
+  const exp=document.getElementById('explanation');
+  exp.textContent=q.exp;exp.style.display='block';
+  document.getElementById('next-btn').style.display='inline-block';
+}
+
+document.getElementById('next-btn').onclick=()=>{
+  cur++;
+  if(cur<questions.length){render();}
+  else{showScore();}
+};
+
+function showScore(){
+  document.getElementById('quiz-main').style.display='none';
+  const sc=document.getElementById('score-card');
+  sc.style.display='block';
+  const pct=Math.round((score/questions.length)*100);
+  let msg,sub;
+  if(pct>=80){msg="Excellent work!";sub="You have a strong grasp of DBMS concepts.";}
+  else if(pct>=50){msg="Good effort!";sub="Review the topics you missed and try again.";}
+  else{msg="Keep practicing!";sub="Go through the concepts and give it another shot.";}
+  let topicRows='';
+  Object.entries(topicScores).forEach(([t,v])=>{
+    topicRows+=`<div class="topic-row"><span style="color:var(--color-text-secondary)">${t}</span><span class="t-score">${v.c}/${v.t}</span></div>`;
+  });
+  sc.innerHTML=`
+    <div id="score-circle"><span id="score-num">${score}/${questions.length}</span><span id="score-label">${pct}%</span></div>
+    <div id="score-msg">${msg}</div>
+    <div id="score-sub">${sub}</div>
+    <div style="text-align:left;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:12px 16px;margin-bottom:1rem">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px">Topic breakdown</div>
+      ${topicRows}
+    </div>
+    <button id="retry-btn" onclick="restart()">Restart quiz</button>
+  `;
+}
+
+function restart(){
+  cur=0;score=0;
+  Object.keys(topicScores).forEach(t=>{topicScores[t].c=0;});
+  document.getElementById('score-card').style.display='none';
+  document.getElementById('quiz-main').style.display='block';
+  render();
+}
+
+render();
+</script>
